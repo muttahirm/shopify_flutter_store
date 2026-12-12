@@ -27,3 +27,23 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# Ruby / Bundler
+/.bundle/
+/vendor/bundle/
+
+# Android signing credentials
+*.jks
+*.keystore
+/android/key.properties
+
+# Fastlane local configuration and generated files
+**/fastlane/.env
+**/fastlane/.env.*
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/test_output/
+
+# Secrets
+.env
+.env.*
