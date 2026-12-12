@@ -1,20 +1,50 @@
 
-# Default platform for this Fastfile
 default_platform(:android)
 
 platform :android do
 
   desc "Build Flutter Android APK and AAB"
   lane :build do
-
-    # Step 1: Install Flutter dependencies
     sh("cd ../.. && flutter pub get")
-
-    # Step 2: Generate Android APK
     sh("cd ../.. && flutter build apk --release")
-
-    # Step 3: Generate Android App Bundle
     sh("cd ../.. && flutter build appbundle --release")
+  end
+
+  desc "Generate signed Android APK and AAB"
+  lane :signed_release do
+
+    # Locate android/key.properties
+    properties_file = File.expand_path(
+      "../key.properties",
+      __dir__
+    )
+
+    # Check that the file exists
+    unless File.file?(properties_file)
+      UI.user_error!("Missing android/key.properties")
+    end
+
+    # Required signing properties
+    required_keys = %w[
+      storePassword
+      keyPassword
+      keyAlias
+      storeFile
+    ]
+
+    contents = File.read(properties_file)
+
+    # Check each required property
+    required_keys.each do |key|
+      pattern = /^#{Regexp.escape(key)}\s*=\s*\S+/
+
+      unless contents.match?(pattern)
+        UI.user_error!("Missing #{key} in key.properties")
+      end
+    end
+
+    # Execute the existing build lane
+    build
 
   end
 

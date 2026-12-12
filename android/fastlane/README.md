@@ -23,6 +23,14 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 Build Flutter Android APK and AAB
 
+### android signed_release
+
+```sh
+[bundle exec] fastlane android signed_release
+```
+
+Generate signed Android APK and AAB
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
