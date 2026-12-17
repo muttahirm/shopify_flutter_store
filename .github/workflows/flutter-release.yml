@@ -71,14 +71,25 @@ jobs:
       - name: Run tests
         run: flutter test
 
+  #
+
   build-android:
-    name: Android Release Build
+    name: Android Signed Release
     needs: verify-release
     runs-on: ubuntu-latest
 
-    steps:
-      - uses: actions/checkout@v4
+    permissions:
+      contents: read
 
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+
+    steps:
+      # 1. Download source code
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # 2. Install Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -86,16 +97,71 @@ jobs:
           flutter-version: "3.47.4"
           cache: true
 
-      - name: Get dependencies
+      # 3. Install Ruby and Fastlane dependencies
+      - name: Setup Ruby and Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      # 4. Install Flutter dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release
+      # 5. Reconstruct the signing credentials
+      - name: Restore Android signing credentials
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
 
-      - name: Build AAB
-        run: flutter build appbundle --release
+          for key in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD
+          do
+            if [[ -z "${!key}" ]]; then
+              echo "Missing required secret: $key"
+              exit 1
+            fi
+          done
 
-      - name: Upload Android artifacts
+          umask 077
+
+          KEYSTORE_PATH="$RUNNER_TEMP/android-upload-keystore.jks"
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" \
+            | base64 --decode > "$KEYSTORE_PATH"
+
+          test -s "$KEYSTORE_PATH"
+
+          {
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+          } > android/key.properties
+
+          chmod 600 "$KEYSTORE_PATH" android/key.properties
+
+      # 6. Run our existing Fastlane lane
+      - name: Build signed Android release
+        working-directory: android
+        run: bundle exec fastlane android signed_release
+
+      # 7. Check that the artifacts exist
+      - name: Verify build artifacts
+        run: |
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/bundle/release/app-release.aab
+
+      # 8. Upload release files
+      - name: Upload signed Android artifacts
         uses: actions/upload-artifact@v7
         with:
           name: android-${{ github.ref_name }}
@@ -104,6 +170,13 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
           if-no-files-found: error
+
+      # 9. Remove temporary signing credentials
+      - name: Clean up signing credentials
+        if: always()
+        run: |
+          rm -f android/key.properties
+          rm -f "$RUNNER_TEMP/android-upload-keystore.jks"
 
   build-ios:
     name: iOS Release Build
