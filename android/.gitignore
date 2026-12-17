@@ -12,3 +12,11 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Android signing credentials
+/android/key.properties
+*.jks
+*.keystore
+
+# Bundler dependencies
+/vendor/bundle/
+/.bundle/
