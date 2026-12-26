@@ -6,6 +6,8 @@ import '../providers/product_providers.dart';
 import 'cart_page.dart';
 import 'product_details_page.dart';
 
+import '../../../auth/presentation/pages/login_page.dart';
+
 class ProductsPage extends ConsumerWidget {
   const ProductsPage({super.key});
 
@@ -31,6 +33,15 @@ class ProductsPage extends ConsumerWidget {
               Navigator.of(
                 context,
               ).push(MaterialPageRoute<void>(builder: (_) => const CartPage()));
+            },
+          ),
+          IconButton(
+            tooltip: 'Your account',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+              );
             },
           ),
         ],
