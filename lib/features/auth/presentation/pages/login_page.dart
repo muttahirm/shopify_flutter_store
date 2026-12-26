@@ -35,7 +35,35 @@ class LoginPage extends ConsumerWidget {
               ],
             ),
             data: (session) => session != null
-                ? const Text('You are signed in.')
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('You are signed in.'),
+                      const SizedBox(height: 16),
+                      OutlinedButton(
+                        onPressed: () async {
+                          final remoteLogoutSucceeded = await ref
+                              .read(authControllerProvider.notifier)
+                              .signOut();
+
+                          if (!context.mounted) return;
+
+                          final current = ref.read(authControllerProvider);
+
+                          final message = current.hasError
+                              ? 'Unable to clear the saved session. Please retry.'
+                              : remoteLogoutSucceeded
+                              ? 'Signed out.'
+                              : 'Signed out of this app. Shopify logout '
+                                    'could not be confirmed.';
+
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(message)));
+                        },
+                        child: const Text('Sign out'),
+                      ),
+                    ],
+                  )
                 : signInButton(),
           ),
         ),

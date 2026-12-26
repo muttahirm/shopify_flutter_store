@@ -2,4 +2,7 @@ import '../entities/auth_session.dart';
 
 abstract interface class AuthRepository {
   Future<AuthSession> signIn();
+  Future<AuthSession?> restoreSession();
+  // True means Shopify logout also succeeded.
+  Future<bool> signOut();
 }
