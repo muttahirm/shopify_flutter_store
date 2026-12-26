@@ -22,4 +22,9 @@ abstract interface class CartRepository {
     required String cartId,
     required String lineId,
   });
+
+  Future<CartMutationResult> updateBuyerIdentity({
+    required String cartId,
+    required String? customerAccessToken,
+  });
 }

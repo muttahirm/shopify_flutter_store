@@ -64,4 +64,17 @@ class CartRepositoryImpl implements CartRepository {
 
     return model.toEntity();
   }
+
+  @override
+  Future<CartMutationResult> updateBuyerIdentity({
+    required String cartId,
+    required String? customerAccessToken,
+  }) async {
+    final result = await _remoteDataSource.updateBuyerIdentity(
+      cartId: cartId,
+      customerAccessToken: customerAccessToken,
+    );
+
+    return result.toEntity();
+  }
 }

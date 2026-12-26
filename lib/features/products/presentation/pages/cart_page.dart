@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/cart_controller.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 
 class CartPage extends ConsumerStatefulWidget {
   const CartPage({super.key});
@@ -71,6 +72,34 @@ class _CartPageState extends ConsumerState<CartPage>
       return;
     }
 
+    // Check the session and attach the customer before reading checkoutUrl.
+    try {
+      final session = await ref.read(restoreSessionProvider)();
+
+      if (!context.mounted) return;
+
+      final currentCart = ref.read(cartControllerProvider).cart;
+
+      if (currentCart == null || currentCart.lines.isEmpty) {
+        showMessage('Your cart is empty.');
+        return;
+      }
+
+      final prepared = await ref
+          .read(cartControllerProvider.notifier)
+          .prepareCheckout(session?.accessToken);
+
+      if (!context.mounted) return;
+
+      if (!prepared) {
+        showMessage('Unable to prepare checkout. Refresh and retry.');
+        return;
+      }
+    } catch (_) {
+      showMessage('Unable to check your session. Please retry.');
+      return;
+    }
+
     final cart = ref.read(cartControllerProvider).cart;
 
     if (cart == null || cart.lines.isEmpty) {
@@ -91,7 +120,7 @@ class _CartPageState extends ConsumerState<CartPage>
       if (!opened) {
         showMessage('Unable to open checkout.');
       }
-    } catch (error) {
+    } catch (_) {
       showMessage('Unable to open checkout. Please try again.');
     }
   }

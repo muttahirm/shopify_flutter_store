@@ -9,6 +9,7 @@ import '../../domain/usecases/add_cart_item.dart';
 import '../../domain/usecases/create_cart.dart';
 import '../../domain/usecases/get_cart.dart';
 import '../../domain/usecases/remove_cart_item.dart';
+import '../../domain/usecases/update_cart_buyer_identity.dart';
 import '../../domain/usecases/update_cart_item_quantity.dart';
 import '../../../../core/config/shopify_config.dart';
 import '../../data/datasources/cart_local_data_source.dart';
@@ -63,4 +64,10 @@ final cartLocalDataSourceProvider = Provider<CartLocalDataSource>((ref) {
     const FlutterSecureStorage(),
     storeDomain: ShopifyConfig.storeDomain,
   );
+});
+
+final updateCartBuyerIdentityProvider = Provider<UpdateCartBuyerIdentity>((
+  ref,
+) {
+  return UpdateCartBuyerIdentity(ref.watch(cartRepositoryProvider));
 });

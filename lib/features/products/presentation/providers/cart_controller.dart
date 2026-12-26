@@ -216,4 +216,16 @@ class CartController extends Notifier<CartState> {
       }
     }
   }
+
+  Future<bool> prepareCheckout(String? customerAccessToken) {
+    return _run(
+      mutation: true,
+      action: () {
+        return ref.read(updateCartBuyerIdentityProvider)(
+          cartId: _requireCart().id,
+          customerAccessToken: customerAccessToken,
+        );
+      },
+    );
+  }
 }

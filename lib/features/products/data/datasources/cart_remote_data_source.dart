@@ -491,6 +491,65 @@ class CartRemoteDataSource {
         )
         .toList(growable: false);
   }
+
+  static const _buyerIdentityMutation = r'''
+  mutation UpdateBuyerIdentity(
+    $cartId: ID!,
+    $buyerIdentity: CartBuyerIdentityInput!
+  ) {
+    cartBuyerIdentityUpdate(
+      cartId: $cartId,
+      buyerIdentity: $buyerIdentity
+    ) {
+      cart { id }
+      userErrors { message }
+      warnings { code message target }
+    }
+  }
+''';
+
+  Future<CartMutationResultModel> updateBuyerIdentity({
+    required String cartId,
+    required String? customerAccessToken,
+  }) async {
+    final data = await _execute(
+      _buyerIdentityMutation,
+      variables: {
+        'cartId': cartId,
+        'buyerIdentity': {
+          'customerAccessToken': customerAccessToken,
+          if (customerAccessToken == null) ...{'email': null, 'phone': null},
+        },
+      },
+    );
+
+    final payload = data['cartBuyerIdentityUpdate'] as Map<String, dynamic>;
+
+    final errors = payload['userErrors'] as List<dynamic>;
+
+    if (errors.isNotEmpty) {
+      throw CartRemoteException(
+        errors.map((e) => (e as Map<String, dynamic>)['message']).join('; '),
+      );
+    }
+
+    final updated = payload['cart'] as Map<String, dynamic>?;
+
+    if (updated == null) {
+      throw const CartRemoteException('Cart is unavailable.');
+    }
+
+    final cart = await getCart(updated['id'] as String);
+
+    if (cart == null) {
+      throw const CartRemoteException('Cart is unavailable.');
+    }
+
+    return CartMutationResultModel(
+      cart: cart,
+      warnings: _parseWarnings(payload),
+    );
+  }
 }
 
 class CartRemoteException implements Exception {
