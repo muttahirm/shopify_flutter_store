@@ -5,10 +5,12 @@ class ShopifyAuthConfig {
   ShopifyAuthConfig._();
 
   // Public OAuth 2.0 client identifier, supplied with --dart-define.
-  static const clientId = String.fromEnvironment('SHOPIFY_CLIENT_ID');
+  static const clientId = String.fromEnvironment('SHOPIFY_CUSTOMER_CLIENT_ID');
 
   // URL used by Shopify to return the user after authentication.
-  static const redirectUrl = String.fromEnvironment('SHOPIFY_REDIRECT_URI');
+  static const redirectUrl = String.fromEnvironment(
+    'SHOPIFY_CUSTOMER_REDIRECT_URL',
+  );
 
   // OpenID Connect discovery document for the configured Shopify store.
   static String get discoveryUrl =>
