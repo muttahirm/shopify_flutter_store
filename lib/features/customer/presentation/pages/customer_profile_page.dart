@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../providers/customer_providers.dart';
+import '../providers/customer_profile_providers.dart';
+import 'customer_orders_page.dart';
 
 class CustomerProfilePage extends ConsumerWidget {
   const CustomerProfilePage({super.key});
@@ -72,6 +73,18 @@ class CustomerProfilePage extends ConsumerWidget {
                             ? 'Not Provided'
                             : customer.email,
                       ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: const Text('My orders'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CustomerOrdersPage(),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 );
