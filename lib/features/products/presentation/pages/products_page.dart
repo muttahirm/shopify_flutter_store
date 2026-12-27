@@ -6,7 +6,6 @@ import '../providers/product_providers.dart';
 import 'cart_page.dart';
 import 'product_details_page.dart';
 
-import '../../../auth/presentation/pages/login_page.dart';
 import '../../../customer/presentation/pages/customer_profile_page.dart';
 
 class ProductsPage extends ConsumerWidget {
