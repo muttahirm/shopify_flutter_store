@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/customer_orders_provider.dart';
+import 'customer_order_details_page.dart';
 
 class CustomerOrdersPage extends ConsumerWidget {
   const CustomerOrdersPage({super.key});
@@ -60,6 +61,14 @@ class CustomerOrdersPage extends ConsumerWidget {
                     trailing: Text(
                       '${order.totalAmount} ${order.currencyCode}',
                     ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              CustomerOrderDetailsPage(orderId: order.id),
+                        ),
+                      );
+                    },
                   ),
                 ),
               if (data.loadMoreError != null)

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/config/shopify_config.dart';
 import '../models/customer_profile_model.dart';
 import '../models/customer_order_model.dart';
+import '../models/customer_order_details_model.dart';
 
 class CustomerAccountRemoteDataSource {
   final Dio _dio;
@@ -165,5 +166,92 @@ class CustomerAccountRemoteDataSource {
     }
 
     return CustomerOrdersPageModel.fromJson(orders);
+  }
+
+  Future<CustomerOrderDetailsModel?> getOrderDetails({
+    required String accessToken,
+    required String orderId,
+  }) async {
+    if (accessToken.trim().isEmpty || orderId.trim().isEmpty) {
+      throw ArgumentError('Access token and order ID are required.');
+    }
+
+    final endpoint = await _getEndpoint();
+    final items = <dynamic>[];
+    final seenCursors = <String>{};
+    String? after;
+
+    while (true) {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': accessToken,
+          },
+        ),
+        data: {
+          'query': r'''
+          query OrderDetails($id: ID!, $after: String) {
+            order(id: $id) {
+              id
+              name
+              subtotal { amount currencyCode }
+              totalShipping { amount currencyCode }
+              totalTax { amount currencyCode }
+              totalPrice { amount currencyCode }
+              lineItems(first: 100, after: $after) {
+                nodes {
+                  title
+                  variantTitle
+                  quantity
+                  totalPrice { amount currencyCode }
+                }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+          }
+        ''',
+          'variables': {'id': orderId, 'after': after},
+        },
+      );
+
+      final body = response.data;
+      if (body == null) {
+        throw const FormatException('Empty order response.');
+      }
+
+      final errors = body['errors'] as List<dynamic>?;
+      if (errors != null && errors.isNotEmpty) {
+        throw StateError('Unable to load order details.');
+      }
+
+      final data = body['data'] as Map<String, dynamic>?;
+      if (data == null || !data.containsKey('order')) {
+        throw const FormatException('Invalid order response.');
+      }
+
+      final order = data['order'] as Map<String, dynamic>?;
+      if (order == null) return null;
+
+      final lines = order['lineItems'] as Map<String, dynamic>;
+      items.addAll(lines['nodes'] as List<dynamic>);
+
+      final pageInfo = lines['pageInfo'] as Map<String, dynamic>;
+
+      if (pageInfo['hasNextPage'] == false) {
+        return CustomerOrderDetailsModel.fromJson({
+          ...order,
+          'lineItems': {'nodes': items},
+        });
+      }
+
+      final cursor = pageInfo['endCursor'] as String?;
+      if (cursor == null || !seenCursors.add(cursor)) {
+        throw const FormatException('Invalid order item pagination.');
+      }
+
+      after = cursor;
+    }
   }
 }
