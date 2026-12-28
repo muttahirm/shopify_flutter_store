@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../products/presentation/providers/cart_controller.dart';
 import '../providers/customer_profile_providers.dart';
 import 'customer_orders_page.dart';
 
@@ -91,28 +92,43 @@ class CustomerProfilePage extends ConsumerWidget {
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
                       onPressed: () async {
-                        final confirmed = await ref
-                            .read(authControllerProvider.notifier)
-                            .signOut();
+                        final authController = ref.read(
+                          authControllerProvider.notifier,
+                        );
+                        final cartController = ref.read(
+                          cartControllerProvider.notifier,
+                        );
+
+                        final confirmed = await authController.signOut();
 
                         if (!context.mounted) return;
 
-                        final failed = ref
-                            .read(authControllerProvider)
-                            .hasError;
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              failed
-                                  ? 'Unable to sign out. Please try again.'
-                                  : confirmed
-                                  ? 'You have signed out.'
-                                  : 'Signed out of this app. Shopify browser logout '
-                                        'could not be confirmed.',
+                        if (ref.read(authControllerProvider).hasError) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Unable to sign out. Please try again.',
+                              ),
                             ),
-                          ),
-                        );
+                          );
+                          return;
+                        }
+
+                        final cleared = await cartController
+                            .clearCustomerIdentity();
+
+                        if (!context.mounted) return;
+
+                        final message = !cleared
+                            ? 'Signed out. Cart identity could not be cleared. '
+                                  'Retry before checkout.'
+                            : !confirmed
+                            ? 'Signed out and cart identity cleared. '
+                                  'Shopify browser logout could not be confirmed.'
+                            : 'Signed out and cart identity cleared.';
+
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(message)));
                       },
                     ),
                   ],

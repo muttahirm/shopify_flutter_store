@@ -228,4 +228,13 @@ class CartController extends Notifier<CartState> {
       },
     );
   }
+
+  Future<bool> clearCustomerIdentity() async {
+    final refreshed = await refreshCart();
+    if (!refreshed) return false;
+
+    if (state.cart == null) return true;
+
+    return prepareCheckout(null);
+  }
 }
