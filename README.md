@@ -78,14 +78,16 @@ For a physical iPhone, open the project in Xcode once to select a development te
 
 ## Configure Shopify
 
-The app reads Shopify credentials from compile-time values. It does not require a `.env` file and credentials should not be committed into source code.
+The app reads Shopify and customer-account settings from compile-time values. It does not require a `.env` file; do not commit store-specific values into source code.
 
 1. Open Shopify Admin for the store you want to use.
 2. Open **Settings > Apps and sales channels**.
 3. Create a custom app or development app.
 4. Enable Storefront API access for the app and install it.
 5. Copy the Storefront API access token.
-6. Note the store domain in this format:
+6. Configure Shopify Customer Accounts and obtain the Customer Account API client ID.
+7. Register the app's redirect URL in the Shopify Customer Accounts configuration. The URL supplied at runtime must match the registered redirect URL and the app's platform deep-link configuration.
+8. Note the store domain in this format:
 
 ```text
 your-store.myshopify.com
@@ -94,6 +96,15 @@ your-store.myshopify.com
 Make sure the Storefront API configuration permits access to published products and cart operations. The store domain must include `.myshopify.com`; do not include `https://` or a URL path.
 
 The app uses Shopify Storefront API version `2026-10`.
+
+Provide these four values when running the app:
+
+| `--dart-define` name | Value |
+| --- | --- |
+| `SHOPIFY_STORE_DOMAIN` | Shopify store hostname, such as `your-store.myshopify.com` |
+| `SHOPIFY_STOREFRONT_TOKEN` | Storefront API access token |
+| `SHOPIFY_CUSTOMER_CLIENT_ID` | Customer Account API client ID |
+| `SHOPIFY_CUSTOMER_REDIRECT_URL` | Redirect URL registered for the app's customer-account sign-in |
 
 ## Install dependencies
 
@@ -110,7 +121,9 @@ Start an emulator or connect an Android device, then run:
 ```sh
 flutter run \
   --dart-define=SHOPIFY_STORE_DOMAIN=your-store.myshopify.com \
-  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token
+  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token \
+  --dart-define=SHOPIFY_CUSTOMER_CLIENT_ID=your-customer-account-client-id \
+  --dart-define=SHOPIFY_CUSTOMER_REDIRECT_URL=your-registered-redirect-url
 ```
 
 To select a device explicitly:
@@ -119,7 +132,9 @@ To select a device explicitly:
 flutter devices
 flutter run -d <android-device-id> \
   --dart-define=SHOPIFY_STORE_DOMAIN=your-store.myshopify.com \
-  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token
+  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token \
+  --dart-define=SHOPIFY_CUSTOMER_CLIENT_ID=your-customer-account-client-id \
+  --dart-define=SHOPIFY_CUSTOMER_REDIRECT_URL=your-registered-redirect-url
 ```
 
 The Android package ID is currently `com.example.shopify_flutter_store`.
@@ -139,7 +154,9 @@ Start a Simulator or connect an iPhone, then run:
 ```sh
 flutter run \
   --dart-define=SHOPIFY_STORE_DOMAIN=your-store.myshopify.com \
-  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token
+  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token \
+  --dart-define=SHOPIFY_CUSTOMER_CLIENT_ID=your-customer-account-client-id \
+  --dart-define=SHOPIFY_CUSTOMER_REDIRECT_URL=your-registered-redirect-url
 ```
 
 To select an iOS device explicitly:
@@ -148,14 +165,16 @@ To select an iOS device explicitly:
 flutter devices
 flutter run -d <ios-device-id> \
   --dart-define=SHOPIFY_STORE_DOMAIN=your-store.myshopify.com \
-  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token
+  --dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token \
+  --dart-define=SHOPIFY_CUSTOMER_CLIENT_ID=your-customer-account-client-id \
+  --dart-define=SHOPIFY_CUSTOMER_REDIRECT_URL=your-registered-redirect-url
 ```
 
 For a physical iPhone, open `ios/Runner.xcworkspace` in Xcode and select your Apple development team under **Runner > Signing & Capabilities** if prompted.
 
-## VS Code and Android Studio configuration
+## VS Code launch configuration
 
-To avoid entering credentials in the terminal every time, add the two `--dart-define` values to a Flutter launch configuration:
+To avoid entering the values in the terminal every time, add all four `--dart-define` values to `.vscode/launch.json`:
 
 ```json
 {
@@ -164,12 +183,14 @@ To avoid entering credentials in the terminal every time, add the two `--dart-de
   "type": "dart",
   "args": [
     "--dart-define=SHOPIFY_STORE_DOMAIN=your-store.myshopify.com",
-    "--dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token"
+    "--dart-define=SHOPIFY_STOREFRONT_TOKEN=your-storefront-access-token",
+    "--dart-define=SHOPIFY_CUSTOMER_CLIENT_ID=your-customer-account-client-id",
+    "--dart-define=SHOPIFY_CUSTOMER_REDIRECT_URL=your-registered-redirect-url"
   ]
 }
 ```
 
-Place this entry in `.vscode/launch.json`, then launch the app with VS Code's Run and Debug view.
+Launch the app with VS Code's Run and Debug view.
 
 ## Project structure
 
@@ -196,11 +217,13 @@ flutter test
 
 ### Missing Shopify configuration
 
-If the app says the Shopify values were not provided, supply both `--dart-define` arguments:
+If the app reports missing Shopify or customer authentication configuration, provide all four `--dart-define` values:
 
 ```text
 SHOPIFY_STORE_DOMAIN
 SHOPIFY_STOREFRONT_TOKEN
+SHOPIFY_CUSTOMER_CLIENT_ID
+SHOPIFY_CUSTOMER_REDIRECT_URL
 ```
 
 ### Invalid store domain

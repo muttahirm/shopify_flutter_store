@@ -86,6 +86,35 @@ class CustomerProfilePage extends ConsumerWidget {
                         );
                       },
                     ),
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Sign out'),
+                      onPressed: () async {
+                        final confirmed = await ref
+                            .read(authControllerProvider.notifier)
+                            .signOut();
+
+                        if (!context.mounted) return;
+
+                        final failed = ref
+                            .read(authControllerProvider)
+                            .hasError;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              failed
+                                  ? 'Unable to sign out. Please try again.'
+                                  : confirmed
+                                  ? 'You have signed out.'
+                                  : 'Signed out of this app. Shopify browser logout '
+                                        'could not be confirmed.',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 );
               },
