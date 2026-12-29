@@ -45,12 +45,21 @@ void main() {
     when(() => restoreSession()).thenAnswer((_) async => validSession());
 
     container = ProviderContainer(
+      retry: (retryCount, error) => null,
       overrides: [
         authControllerProvider.overrideWith(SignedInAuthController.new),
         restoreSessionProvider.overrideWithValue(restoreSession),
         getCustomerOrdersProvider.overrideWithValue(getOrders),
       ],
     );
+
+    // container = ProviderContainer(
+    //   overrides: [
+    //     authControllerProvider.overrideWith(SignedInAuthController.new),
+    //     restoreSessionProvider.overrideWithValue(restoreSession),
+    //     getCustomerOrdersProvider.overrideWithValue(getOrders),
+    //   ],
+    // );
   });
 
   tearDown(() {
