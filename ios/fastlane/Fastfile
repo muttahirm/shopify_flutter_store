@@ -1,0 +1,78 @@
+
+# Specify iOS as the default platform for all lanes in this file.
+default_platform(:ios)
+
+# Group all lanes that target the iOS application.
+platform :ios do
+
+  # Describe the lane used to verify that the app builds for iOS.
+  desc "Verify Flutter iOS build without signing"
+  lane :verify_build do
+    # Resolve the Flutter project root from the Fastlane directory.
+    project_root = File.expand_path("../..", __dir__)
+
+    # Run Flutter dependency and release-build commands from the project root.
+    Dir.chdir(project_root) do
+      sh("flutter pub get")
+      sh("flutter build ios --release --no-codesign")
+    end
+  end
+
+  # Describe the lane used to create a signed App Store IPA locally or on CI.
+  desc "Build signed iOS IPA without publishing"
+  lane :signed_release do
+
+    # Resolve the Flutter project root and native iOS project root.
+    project_root = File.expand_path("../..", __dir__)
+    ios_root = File.expand_path("..", __dir__)
+
+    # Read the bundle identifier and Apple development team from the environment.
+    bundle_id = ENV.fetch("IOS_BUNDLE_ID")
+    team_id = ENV.fetch("APPLE_TEAM_ID")
+
+    # Prepare a temporary keychain on CI
+    setup_ci if ENV["CI"] == "true"
+
+    # Prepare Flutter's iOS build configuration
+    Dir.chdir(project_root) do
+      # Restore the Dart package dependencies before generating native configuration.
+      sh("flutter pub get")
+
+      # Generate release iOS configuration without creating a signed build.
+      sh(
+        "flutter build ios --release " \
+        "--no-codesign --config-only"
+      )
+    end
+
+    # Install native iOS dependencies
+    Dir.chdir(ios_root) do
+      sh("pod install")
+    end
+
+    # Install Apple distribution signing materials
+    sync_code_signing(
+      type: "appstore",
+      app_identifier: bundle_id,
+      readonly: ENV["CI"] == "true"
+    )
+
+    # Build and export the signed IPA
+    Dir.chdir(ios_root) do
+      build_app(
+        workspace: "Runner.xcworkspace",
+        scheme: "Runner",
+        configuration: "Release",
+        export_method: "app-store",
+        export_team_id: team_id,
+        output_directory: File.join(
+          project_root, "build", "ios", "ipa"
+        ),
+        output_name: "Runner.ipa",
+        clean: true
+      )
+    end
+
+  end
+
+end

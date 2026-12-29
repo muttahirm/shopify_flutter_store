@@ -32,3 +32,12 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# Fastlane local environment
+/ios/fastlane/.env
+/ios/fastlane/.env.*
+
+# Apple private signing materials
+*.p12
+*.mobileprovision
+*.p8

@@ -1,0 +1,14 @@
+# Store signing certificates and provisioning profiles in a Git repository.
+storage_mode("git")
+
+# Git repository containing the shared Match signing assets.
+git_url(ENV.fetch("MATCH_GIT_URL"))
+
+# Branch used to store and retrieve signing assets.
+git_branch("main")
+
+# Request App Store distribution certificates and provisioning profiles.
+type("appstore")
+
+# iOS application bundle identifier managed by Match.
+app_identifier(ENV.fetch("IOS_BUNDLE_ID"))

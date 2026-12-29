@@ -1,0 +1,5 @@
+# iOS application bundle identifier, read from the environment.
+app_identifier(ENV.fetch("IOS_BUNDLE_ID"))
+
+# Apple Developer Team ID used for signing and App Store operations.
+team_id(ENV.fetch("APPLE_TEAM_ID"))
